@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Pro Fitness Tracker</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <style>
+    body {
+      font-family: Arial;
+      background: #0a0a0a;
+      color: white;
+      text-align: center;
+      margin: 0;
+    }
+
+    header {
+      background: red;
+      padding: 15px;
+      font-size: 20px;
+    }
+
+    .box {
+      background: #1a1a1a;
+      margin: 10px;
+      padding: 15px;
+      border-radius: 15px;
+    }
+
+    input, textarea, button {
+      width: 85%;
+      margin: 8px;
+      padding: 10px;
+      border-radius: 10px;
+      border: none;
+    }
+
+    button {
+      background: red;
+      color: white;
+      font-weight: bold;
+    }
+
+    img {
+      width: 90px;
+      margin: 5px;
+      border-radius: 10px;
+    }
+  </style>
+</head>
+
+<body>
+
+<header>🔥 Pro Fitness Tracker</header>
+
+<div class="box">
+  <h3>Login</h3>
+  <input id="username" placeholder="Enter your name">
+  <button onclick="login()">Enter</button>
+  <p id="welcome"></p>
+</div>
+
+<div class="box">
+  <h3>Today's Weight</h3>
+  <input type="number" id="weight">
+  <button onclick="saveData()">Save Today</button>
+</div>
+
+<div class="box">
+  <h3>Workout</h3>
+  <button onclick="markWorkout()">Done 💪</button>
+  <p id="workoutStatus"></p>
+</div>
+
+<div class="box">
+  <h3>Smart Suggestion</h3>
+  <p id="suggestion"></p>
+</div>
+
+<div class="box">
+  <h3>Notes</h3>
+  <textarea id="notes"></textarea>
+</div>
+
+<div class="box">
+  <h3>Progress Photos</h3>
+  <input type="file" id="photo" multiple>
+  <div id="gallery"></div>
+</div>
+
+<div class="box">
+  <h3>Progress Chart</h3>
+  <canvas id="chart"></canvas>
+</div>
+
+<script>
+let data = JSON.parse(localStorage.getItem("fitnessData")) || {};
+
+function today() {
+  return new Date().toLocaleDateString();
+}
+
+function login() {
+  let name = document.getElementById("username").value;
+  localStorage.setItem("user", name);
+  document.getElementById("welcome").innerText = "Welcome " + name;
+}
+
+function saveData() {
+  let date = today();
+  let weight = document.getElementById("weight").value;
+  let notes = document.getElementById("notes").value;
+
+  if(!data[date]) data[date] = {};
+
+  data[date].weight = weight;
+  data[date].notes = notes;
+
+  localStorage.setItem("fitnessData", JSON.stringify(data));
+
+  generateSuggestion(weight);
+  loadChart();
+}
+
+function markWorkout() {
+  let date = today();
+  if(!data[date]) data[date] = {};
+  data[date].workout = "done";
+
+  localStorage.setItem("fitnessData", JSON.stringify(data));
+  document.getElementById("workoutStatus").innerText = "Completed ✅";
+}
+
+function generateSuggestion(weight) {
+  let msg = "";
+  if(weight < 55) msg = "Eat more protein & calories 🍗";
+  else if(weight < 65) msg = "Good progress, keep training 💪";
+  else msg = "Maintain & build muscle 🔥";
+
+  document.getElementById("suggestion").innerText = msg;
+}
+
+document.getElementById("photo").onchange = function(e) {
+  let gallery = document.getElementById("gallery");
+
+  for(let file of e.target.files) {
+    let reader = new FileReader();
+    reader.onload = function() {
+      let img = document.createElement("img");
+      img.src = reader.result;
+      gallery.appendChild(img);
+    }
+    reader.readAsDataURL(file);
+  }
+}
+
+function loadChart() {
+  let dates = Object.keys(data);
+  let weights = dates.map(d => data[d].weight || 0);
+
+  let ctx = document.getElementById("chart").getContext("2d");
+
+  new Chart(ctx, {
+    type: "line",
+    data: {
+      labels: dates,
+      datasets: [{
+        label: "Weight",
+        data: weights,
+        borderWidth: 2
+      }]
+    }
+  });
+}
+
+function notifyMe() {
+  if(Notification.permission === "granted") {
+    new Notification("Workout Reminder 💪", {
+      body: "Don't skip today's workout!"
+    });
+  } else {
+    Notification.requestPermission();
+  }
+}
+
+setInterval(notifyMe, 86400000); // daily
+
+window.onload = function() {
+  let user = localStorage.getItem("user");
+  if(user) document.getElementById("welcome").innerText = "Welcome " + user;
+
+  loadChart();
+}
+</script>
+
+</body>
+</html>
